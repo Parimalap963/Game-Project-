@@ -324,6 +324,7 @@ class MemoryDatabase {
 // Database Connection & Mode Management
 let pool = null;
 let isPostgresConnected = false;
+let connectionReady = Promise.resolve(false);
 const memoryDb = new MemoryDatabase();
 
 const databaseUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL;
@@ -345,14 +346,16 @@ if (databaseUrl && databaseUrl.trim() !== '') {
     });
 
     // Test connection
-    pool.query('SELECT NOW()')
+    connectionReady = pool.query('SELECT NOW()')
       .then(() => {
         isPostgresConnected = true;
         console.log('✅ Connected to Supabase Cloud PostgreSQL successfully.');
+        return true;
       })
       .catch((err) => {
         console.warn(`⚠️ PostgreSQL connection attempt failed (${err.message}). Using resilient in-memory database store with seed data.`);
         isPostgresConnected = false;
+        return false;
       });
   } catch (err) {
     console.warn(`⚠️ Error initializing PostgreSQL Pool: ${err.message}. Using resilient in-memory store.`);
@@ -366,6 +369,7 @@ if (databaseUrl && databaseUrl.trim() !== '') {
  * Ensures fallback to memoryDb when PostgreSQL is not configured or fails.
  */
 export async function query(text, params = []) {
+  await connectionReady;
   if (isPostgresConnected && pool) {
     try {
       return await pool.query(text, params);
