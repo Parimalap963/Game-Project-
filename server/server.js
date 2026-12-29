@@ -30,7 +30,8 @@ app.use(helmet({
 const allowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
-  process.env.CLIENT_URL
+  process.env.CLIENT_URL,
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null
 ].filter(Boolean);
 
 app.use(cors({
@@ -97,8 +98,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server if not imported by test runner
-if (process.env.NODE_ENV !== 'test') {
+// Start Server locally (Vercel serverless invokes exported app directly)
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log('===========================================================');
     console.log(`🌾 AgriAssist AI Platform Backend running on port ${PORT}`);
